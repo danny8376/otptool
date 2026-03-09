@@ -48,7 +48,7 @@ static void store32_be(uint8_t a[4], uint32_t n)
     a[0] = (n >> 24) & 0xff;
 }
 
-static int read_and_decrypt_otp(const char *path, uint8_t otp[0x100], bool is_dev) {
+static int read_and_decrypt_otp(const char *path, uint8_t otp[0x100], bool is_dev, bool force) {
     FILE *f = NULL;
     uint8_t myhash[0x20], *theirhash = otp + 0xe0;
     const uint8_t *otp_key, *otp_iv;
@@ -115,14 +115,14 @@ static int read_and_decrypt_otp(const char *path, uint8_t otp[0x100], bool is_de
 
     if (load32_le(otp + 0x00) != 0xdeadb00fUL) {
         fprintf(stderr, "OTP magic mismatch\n");
-        goto clean;
+        if (!force) goto clean;
     }
 
     gcry_md_hash_buffer(GCRY_MD_SHA256, myhash, otp, 0xe0);
 
     if (memcmp(myhash, theirhash, 0x20) != 0) {
         fprintf(stderr, "OTP hash mismatch\n");
-        goto clean;
+        if (!force) goto clean;
     }
 
     ret = 0;
@@ -252,6 +252,7 @@ int main(int argc, char *argv[]) {
     otp_t otp;
     int ch, ret = EXIT_SUCCESS;
     bool is_dev = false;
+    bool force = false;
 
     if (gcry_check_version("1.4.0") == NULL) {
         fprintf(stderr, "libgcrypt >= 1.4.0 required\n");
@@ -266,7 +267,7 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    while ((ch = getopt(argc, argv, "c:d:Dh")) != -1) {
+    while ((ch = getopt(argc, argv, "c:d:Dfh")) != -1) {
         switch (ch) {
         case 'c':
             ctcert_out = optarg;
@@ -276,6 +277,9 @@ int main(int argc, char *argv[]) {
             break;
         case 'D':
             is_dev = true;
+            break;
+        case 'f':
+            force = true;
             break;
         case 'h':
             usage(argv[0], EXIT_SUCCESS);
@@ -290,7 +294,7 @@ int main(int argc, char *argv[]) {
         usage(argv[0], EXIT_FAILURE);
     }
 
-    if (read_and_decrypt_otp(argv[0], rawotp, is_dev) != 0) {
+    if (read_and_decrypt_otp(argv[0], rawotp, is_dev, force) != 0) {
         return EXIT_FAILURE;
     }
     parse_dec_otp(&otp, rawotp);
