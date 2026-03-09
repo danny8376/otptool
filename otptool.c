@@ -3,7 +3,6 @@
 #define GCRYPT_NO_DEPRECATED
 #include <gcrypt.h>
 
-#include <err.h>
 #include <inttypes.h>
 #include <stdlib.h>
 #include <stdbool.h>

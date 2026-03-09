@@ -2,7 +2,17 @@ OTPTOOLVER = 1.0
 
 .PHONY: clean
 
+
+ifeq ($(findstring MINGW64,$(shell uname -s)), MINGW64)
+
+LDLIBS += -lgcrypt -lgpg-error -lws2_32
+LDFLAGS += -static
+
+else
+
 LDLIBS += -lgcrypt
+
+endif
 
 otptool: ec.o otptool.o
 
